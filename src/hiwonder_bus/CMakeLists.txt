@@ -9,7 +9,9 @@ find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_ros REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(std_srvs REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
@@ -41,7 +43,9 @@ target_link_libraries(servo_bus_node PRIVATE
   hiwonder_bus_lib
   rclcpp::rclcpp
   ${sensor_msgs_TARGETS}
+  ${diagnostic_msgs_TARGETS}
   ${std_msgs_TARGETS}
+  ${std_srvs_TARGETS}
   ${PROJECT_NAME}__rosidl_generator_cpp
   ${PROJECT_NAME}__rosidl_typesupport_cpp
 )
@@ -61,7 +65,7 @@ install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 
 ament_export_include_directories(include)
-ament_export_dependencies(rclcpp sensor_msgs std_msgs rosidl_default_runtime)
+ament_export_dependencies(rclcpp sensor_msgs diagnostic_msgs std_msgs std_srvs rosidl_default_runtime)
 ament_export_targets(export_hiwonder_bus HAS_LIBRARY_TARGET)
 
 if(BUILD_TESTING)

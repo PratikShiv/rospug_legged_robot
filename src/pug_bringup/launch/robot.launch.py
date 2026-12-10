@@ -39,11 +39,15 @@ def generate_launch_description():
         DeclareLaunchArgument('teleop', default_value='true'),
         DeclareLaunchArgument('display', default_value='true'),
         DeclareLaunchArgument('mcu', default_value='true'),
+        DeclareLaunchArgument(
+            'servo_bus', default_value='false',
+            description='Start the servo controller (requires mcu:=false; both own /dev/ttyTHS1)'),
 
         include('monitoring.launch.py', 'monitoring'),
         include('teleop.launch.py', 'teleop'),
         include('display.launch.py', 'display'),
         include('mcu.launch.py', 'mcu'),
+        include('servo_bus.launch.py', 'servo_bus'),
 
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[{'robot_description': robot_description}]),

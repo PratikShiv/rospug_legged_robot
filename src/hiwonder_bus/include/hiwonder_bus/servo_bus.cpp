@@ -42,7 +42,18 @@ bool ServoBus::request(std::uint8_t function,
     stats_.frames_seen += decoded.size();
     stats_.crc_errors = decoder_.crc_error_count();
 
+    std::vector<std::uint8_t> matching_reply;
+    bool has_matching_reply = false;
     for (const auto& frame_item : decoded) {
+      if (frame_item.function == static_cast<std::uint8_t>(Function::Sys) &&
+          frame_item.payload.size() == 3 && frame_item.payload[0] == 0x04u) {
+        const std::uint16_t millivolts =
+            static_cast<std::uint16_t>(frame_item.payload[1]) |
+            (static_cast<std::uint16_t>(frame_item.payload[2]) << 8);
+        battery_voltage_ = static_cast<double>(millivolts) / 1000.0;
+        last_battery_report_ = std::chrono::steady_clock::now();
+        continue;
+      }
       if (frame_item.function == static_cast<std::uint8_t>(Function::Imu)) {
         continue;
       }
@@ -58,8 +69,13 @@ bool ServoBus::request(std::uint8_t function,
         ++stats_.stale_replies;
         continue;
       }
+      matching_reply = frame_item.payload;
+      has_matching_reply = true;
+    }
+
+    if (has_matching_reply) {
       if (reply != nullptr) {
-        *reply = frame_item.payload;
+        *reply = std::move(matching_reply);
       }
       return true;
     }
@@ -67,6 +83,23 @@ bool ServoBus::request(std::uint8_t function,
 
   ++stats_.timeouts;
   return false;
+}
+
+bool ServoBus::battery_voltage(double* volts, std::chrono::seconds max_age) const {
+  if (last_battery_report_ == std::chrono::steady_clock::time_point{} ||
+      std::chrono::steady_clock::now() - last_battery_report_ > max_age) {
+    return false;
+  }
+  if (volts != nullptr) {
+    *volts = battery_voltage_;
+  }
+  return true;
+}
+
+bool ServoBus::send_command(std::uint8_t function,
+                            const std::vector<std::uint8_t>& payload) {
+  const std::vector<std::uint8_t> frame = encode_frame(function, payload);
+  return transport_.write(frame) == frame.size();
 }
 
 bool ServoBus::send_position(std::uint16_t duration_ms,

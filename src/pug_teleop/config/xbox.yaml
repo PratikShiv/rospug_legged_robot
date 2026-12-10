@@ -5,7 +5,7 @@ pug_teleop:
     axis_yaw: 2           # Right Stick Left/Right
     button_deadman: 9     # Left Shoulder: hold to move
     button_stand: 0       # A: stand up
-    button_sit: 1         # B: sit down
+    button_sit: 1         # B: sit down slowly
     button_walk: 2        # X: walk
     button_estop: 4       # Back/View
     max_vx: 0.25          # m/s

@@ -10,7 +10,14 @@ from luma.core.error import Error as LumaError
 from luma.core.interface.serial import i2c
 from luma.core.render import canvas
 from luma.oled.device import ssd1306
-from pug_display.pages import (battery_text, battery_volts, health_lines, network_lines, page_at, title)
+from pug_display.pages import (
+    battery_text,
+    battery_volts,
+    health_lines,
+    network_lines,
+    page_at,
+    title,
+)
 from pug_interfaces.msg import RobotMode
 import rclpy
 from rclpy.node import Node
@@ -64,6 +71,7 @@ class OledDisplay(Node):
         self.battery_v = None
 
         self.create_subscription(DiagnosticArray, '/diagnostics_agg', self._on_diagnostics, 1)
+        self.create_subscription(DiagnosticArray, '/diagnostics', self._on_raw_diagnostics, 1)
         latched = QoSProfile(depth=1, durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(RobotMode, '/robot_mode', self._on_mode, latched)
         self.create_timer(1.0 / rate_hz, self._refresh)
@@ -76,6 +84,15 @@ class OledDisplay(Node):
         self.statuses = [(s.name, ord(s.level), s.message) for s in msg.status]
         self.battery_v = battery_volts(
             [(s.name, ord(s.level), {v.key: v.value for v in s.values}) for s in msg.status])
+
+    def _on_raw_diagnostics(self, msg):
+        for status in msg.status:
+            if status.name.endswith('MCU link'):
+                self.battery_v = battery_volts([
+                    (status.name, ord(status.level),
+                     {value.key: value.value for value in status.values})
+                ])
+                return
 
     def _on_mode(self, msg):
         self.mode = self.mode_names.get(msg.mode, str(msg.mode))
@@ -116,6 +133,7 @@ def main():
     except LumaError as err:
         print(f'Failed to initialize OLED display: {err}', file=sys.stderr)
         rclpy.try_shutdown()
+
         sys.exit(1)
 
     try:

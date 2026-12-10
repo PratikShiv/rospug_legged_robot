@@ -1,4 +1,4 @@
-"""Publish a shaped /body_cmd from /joy at a fixed rate"""
+"""Publish shaped body commands and forward Xbox stand/sit button requests."""
 
 from dataclasses import fields
 from diagnostic_msgs.msg import DiagnosticStatus
@@ -10,6 +10,8 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Joy
+from std_srvs.srv import Trigger
+
 
 class PugTeleop(Node):
 
@@ -19,10 +21,14 @@ class PugTeleop(Node):
         values = {f.name: self.declare_parameter(f.name, getattr(defaults, f.name)).value
                   for f in fields(TeleopConfig)}
         self.shaper = TeleopShaper(TeleopConfig(**values))
-        
+
         self.pub = self.create_publisher(BodyCommand, 'body_cmd', 1)
         self.create_subscription(Joy, 'joy', self._on_joy, qos_profile_sensor_data)
         self.mode_client = self.create_client(SetMode, '/mode_manager/mode_set')
+        self.motion_clients = {
+            'STAND': self.create_client(Trigger, '/stand_up'),
+            'SITTING': self.create_client(Trigger, '/sit_down'),
+        }
         self.create_timer(1.0 / self.shaper.cfg.rate_hz, self._step)
 
         self.updater = Updater(self, period=1.0)
@@ -47,12 +53,38 @@ class PugTeleop(Node):
 
     def _request_mode(self, name):
         self.get_logger().info(f'mode request: {name}')
+        if name in self.motion_clients:
+            client = self.motion_clients[name]
+            if not client.service_is_ready():
+                service_name = '/stand_up' if name == 'STAND' else '/sit_down'
+                self.get_logger().warn(
+                    f'{service_name} service is not available',
+                    once=True)
+                return
+
+            future = client.call_async(Trigger.Request())
+            future.add_done_callback(lambda done: self._on_motion_reply(name, done))
+            return
+
         if not self.mode_client.service_is_ready():
             self.get_logger().warn('/mode_manager/set_mode is not up yet', once=True)
             return
 
         future = self.mode_client.call_async(SetMode.Request(mode=getattr(RobotMode, name)))
         future.add_done_callback(lambda done: self._on_mode_reply(name, done))
+
+    def _on_motion_reply(self, name, future):
+        try:
+            reply = future.result()
+        except Exception as error:
+            self.get_logger().error(f'{name} request failed: {error}')
+            return
+
+        if reply is None or not reply.success:
+            reason = 'no response' if reply is None else reply.message
+            self.get_logger().error(f'{name} request failed: {reason}')
+        else:
+            self.get_logger().info(f'{name}: {reply.message}')
 
     def _on_mode_reply(self, name, future):
         reply = future.result()

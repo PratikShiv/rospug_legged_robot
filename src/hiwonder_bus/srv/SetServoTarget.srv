@@ -1,0 +1,6 @@
+uint8 servo_id
+float64 target_rad
+uint16 duration_ms
+---
+bool success
+string message

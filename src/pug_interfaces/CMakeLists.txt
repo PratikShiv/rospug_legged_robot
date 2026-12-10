@@ -10,7 +10,10 @@ find_package(geometry_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/BodyCommand.msg"
   "msg/RobotMode.msg"
+  "msg/ServoState.msg"
   "srv/SetMode.srv"
+  "srv/SetServoTarget.srv"
+  "srv/GetServoStates.srv"
   DEPENDENCIES std_msgs geometry_msgs
 )
 

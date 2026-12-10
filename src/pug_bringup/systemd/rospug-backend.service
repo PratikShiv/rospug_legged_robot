@@ -1,0 +1,19 @@
+[Unit]
+Description=ROSpug ROS 2 backend
+After=systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=simple
+User=jetson
+SupplementaryGroups=input dialout i2c
+WorkingDirectory=/home/jetson/Desktop/rospug_legged_robot
+Environment=HOME=/home/jetson
+Environment=ROS_DOMAIN_ID=99
+ExecStart=/bin/bash -c "set -e; source /opt/ros/humble/setup.bash; source /home/jetson/Desktop/rospug_legged_robot/install/setup.bash; exec ros2 launch pug_bringup robot.launch.py hardware:=mock mcu:=false servo_bus:=true"
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

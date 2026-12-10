@@ -8,8 +8,8 @@ from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
-def include(name, enabled):
-    launch_file = PathJoinSubstitution([FindPackageShare('pug_bringup'), 'launch', name])
+def include(name, enabled, package='pug_bringup'):
+    launch_file = PathJoinSubstitution([FindPackageShare(package), 'launch', name])
     
     return IncludeLaunchDescription(
         PythonLaunchDescriptionSource(launch_file),
@@ -47,7 +47,7 @@ def generate_launch_description():
         include('teleop.launch.py', 'teleop'),
         include('display.launch.py', 'display'),
         include('mcu.launch.py', 'mcu'),
-        include('servo_bus.launch.py', 'servo_bus'),
+        include('servo_bus.launch.py', 'servo_bus', package='hiwonder_bus'),
 
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[{'robot_description': robot_description}]),
